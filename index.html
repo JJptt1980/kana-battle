@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-180.png"><title>音標對戰</title>
+<style>
+/* 12-22 照 UI 評審團（Antigravity、AMD、智譜；主席 NVIDIA）16 點改：docs/ui-review/2026-12-22/merged.md */
+@font-face{font-family:JJSans;src:url(fonts/jj-sans-400.woff2)}
+@font-face{font-family:JJSans;font-weight:700;src:url(fonts/jj-sans-700.woff2)}
+*{box-sizing:border-box;margin:0;padding:0;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+html,body{height:100%;height:100dvh;background:#121214;color:#f5f5f7;font-family:JJSans,"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic","Source Han Sans KR",sans-serif;overflow:hidden;font-size:17px}
+button{font-family:inherit;color:inherit;border:0;cursor:pointer}
+.num{font-variant-numeric:tabular-nums}
+/* ---- 選人頁 ---- */
+#setup{height:100%;display:flex;flex-direction:column;gap:12px;padding:16px}
+#setup header{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+#setup h1{font-size:28px;font-weight:700}
+.icon-btn{width:44px;height:44px;border-radius:22px;background:#2c2c2e;font-size:22px;font-weight:700}
+#seats{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:12px}
+.seat{border-radius:16px;background:#1c1c1e;padding:12px;display:flex;flex-direction:column;gap:8px;border:2px solid;min-height:0}
+.seat .hd{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+.seat .hd b{font-size:22px;white-space:nowrap}.seat .hd b small{font-size:13px;color:#8e8e93;font-weight:400}
+.seat .x{width:44px;height:44px;border-radius:22px;background:#2c2c2e;font-size:17px;color:#aaa}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;height:44px;border-radius:10px;background:#2c2c2e;font-size:17px}
+.pick{height:44px;border-radius:10px;background:#2c2c2e;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:17px;width:100%}
+.pick small{font-size:13px;color:#8e8e93}
+.join{flex:1;border-radius:16px;background:#1c1c1e;border:2px dashed;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:22px;font-weight:700}
+.join small{font-size:13px;font-weight:400;color:#8e8e93}
+#go{flex:none;height:52px;border-radius:14px;background:#0a84ff;color:#fff;font-size:22px;font-weight:700}
+#go:disabled{background:#3a3a3c;color:#8e8e93}
+#upd{flex:none;height:44px;border-radius:10px;background:#30d158;color:#000;font-size:17px;font-weight:700}
+/* 底部選單、說明卡 */
+.dim{position:fixed;inset:0;background:#0008;z-index:40;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;background:#1c1c1e;border-radius:16px 16px 0 0;padding:16px 16px 32px;display:flex;flex-direction:column;gap:12px;animation:up .25s cubic-bezier(.3,1.3,.5,1)}
+@keyframes up{from{transform:translateY(100%)}}
+.sheet h2{font-size:17px;text-align:center;color:#8e8e93;font-weight:400}
+.sheet .list{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px}
+.sheet .list button{flex:none;min-width:88px;height:52px;border-radius:10px;background:#2c2c2e;font-size:17px;padding:0 16px}
+.sheet .list.wrap{flex-wrap:wrap;overflow:visible}
+.card-pop{position:fixed;left:16px;right:16px;top:50%;transform:translateY(-50%);z-index:41;background:#1c1c1ef0;border-radius:16px;padding:16px;font-size:17px;line-height:1.6;animation:fade .2s}
+/* ---- 對戰 ---- */
+#game{display:none;height:100dvh;gap:2px;background:#000}
+.pane{display:flex;flex-direction:column;position:relative;overflow:hidden;border:8px solid;min-width:0}
+.pane.top{transform:rotate(180deg)}
+.body{flex:1;display:flex;flex-direction:column;gap:8px;padding:8px;min-height:0}
+.bar{position:relative;z-index:20;background:#000a;border-radius:10px;padding:4px 8px;display:flex;flex-direction:column;gap:4px}
+.bar .r1{display:flex;align-items:center;gap:8px;min-width:0}
+.bar .r1 b{font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.bar .r2{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700}
+.pn{color:#fff;font-weight:700;padding:0 8px;border-radius:8px;font-size:15px;flex:none}
+.tag{font-size:13px;color:#8e8e93;flex:none}
+.cap{font-size:15px;font-weight:700;background:#0a84ff;color:#fff;border-radius:8px;padding:1px 8px}
+.hp{flex:1;min-width:40px;height:12px;background:#3a0a0a;border-radius:6px;overflow:hidden}.hp i{display:block;height:100%;background:#30d158;transition:width .3s}
+.cards{display:flex;flex:1 1 0;min-height:0}
+.card{flex:1;background:#f5f5f7;color:#111;border-radius:16px;display:flex;align-items:center;justify-content:center;position:relative;padding:16px;line-height:1.2;font-size:min(26vw,13vh,112px);overflow:hidden}
+.card.long{font-size:min(18vw,10vh,84px)}
+.card.think{font-size:17px;color:#8e8e93;background:#2c2c2e;white-space:nowrap}
+.card .set{position:absolute;top:8px;left:12px;font-size:13px;color:#8e8e93;line-height:1}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:none;height:112px}
+.btn{border-radius:12px;background:#3a4a5c;font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center;min-width:0;overflow:hidden;white-space:nowrap;padding:0 4px;transition:transform .15s cubic-bezier(.3,1.5,.5,1)}
+.btn:active{transform:scale(.96)}
+.btn.sm{font-size:17px}
+.skel{border-radius:12px;background:#2c2c2e}
+.sk{flex:none;height:28px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden}.sk span{display:flex;align-items:center;gap:4px}
+.pips{display:flex;gap:4px}.pips i{width:16px;height:16px;border-radius:4px;border:2px solid #ffd60a}.pips i.on{background:#ffd60a}
+#game.locked .sk{visibility:hidden}
+#mid{height:44px;display:flex;align-items:center;justify-content:center;background:#000;font-size:17px;font-weight:700;gap:16px;position:relative}
+#mid .pause{position:absolute;right:8px;top:0;width:44px;height:44px;border-radius:22px;background:#ffffff26;font-size:17px}
+/* 回饋 */
+.ok-mark{position:absolute;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;font-size:96px;color:#30d158;font-weight:700;pointer-events:none;animation:okp .35s forwards}
+@keyframes okp{0%{transform:scale(.6);opacity:0}40%{transform:scale(1);opacity:1}100%{opacity:0}}
+.stun::after{content:'答錯 停 1 秒';position:absolute;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;color:#ff453a;z-index:11}
+.froz::after{content:'時間被刪除了';position:absolute;inset:0;background:#60c8;display:flex;align-items:center;justify-content:center;font-size:28px;z-index:11}
+.shake{animation:sh .3s}@keyframes sh{20%,60%{translate:8px}40%,80%{translate:-8px}}
+.hit::before{content:'';position:absolute;inset:0;background:#fff;animation:fl .25s forwards;pointer-events:none;z-index:10}@keyframes fl{to{opacity:0}}
+.dead{filter:grayscale(1) brightness(.4)}
+.fx{position:absolute;left:0;right:0;top:35%;text-align:center;font-size:28px;font-weight:700;color:#fff;background:#000c;padding:8px 0;pointer-events:none;z-index:13;animation:pop .9s forwards}
+.fx.lose{color:#ff453a}
+@keyframes pop{0%{transform:scale(.7);opacity:1}100%{transform:scale(1.1);opacity:0}}
+.capsule{position:absolute;left:50%;top:30%;transform:translateX(-50%);z-index:13;background:#30d158;color:#000;font-size:17px;font-weight:700;border-radius:22px;padding:8px 16px;white-space:nowrap;pointer-events:none;animation:capf 2s forwards}
+@keyframes capf{0%{opacity:0;translate:0 8px}12%,85%{opacity:1;translate:0}100%{opacity:0}}
+/* 大絕動畫 */
+.hitpic{position:absolute;left:0;right:0;bottom:0;z-index:15;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#000;padding:8px;animation:hold3 3s forwards}
+@keyframes hold3{0%,86%{opacity:1}100%{opacity:0}}
+.hitpic img{max-height:62%;max-width:90%;border-radius:12px}
+.hitpic.hurt img{animation:shk .1s 6}@keyframes shk{50%{transform:translateX(8px)}}
+.hitpic .cap2{background:#1c1c1ed9;color:#fff;font-size:20px;font-weight:700;border-radius:12px;padding:8px 12px;text-align:center;line-height:1.3;width:94%;box-sizing:border-box}
+.hitpic .prog{position:absolute;left:0;bottom:0;height:4px;background:#ffd60a;animation:prog 3s linear forwards}
+@keyframes prog{from{width:100%}to{width:0}}
+/* 暫停 */
+#pausebox{position:fixed;inset:0;z-index:45;background:#000b;display:none;align-items:center;justify-content:center}
+#pausebox .card-pop{display:flex;flex-direction:column;gap:8px;position:static;transform:none}
+#pausebox button{height:52px;border-radius:12px;background:#2c2c2e;font-size:17px;font-weight:700;width:240px}
+#pausebox button.main{background:#0a84ff;color:#fff}
+/* 獲勝 */
+#over{display:none;position:fixed;inset:0;z-index:30;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px 16px 120px}
+#over .who{font-size:min(16vw,64px);font-weight:700;line-height:1;text-align:center}
+#over .who small{display:block;font-size:28px;margin-top:8px}
+#over img{max-height:34vh;max-width:90%;border-radius:16px;border:4px solid #fff}
+#over .sum{font-size:15px;text-align:center}
+#over .quote{background:#000000d9;color:#fff;border-radius:12px;padding:16px;font-size:17px;max-width:94%;text-align:center}
+#over .acts{position:absolute;left:16px;right:16px;bottom:32px;display:flex;flex-direction:column;gap:8px}
+#over .acts .main{height:50px;border-radius:14px;background:#fff;font-size:20px;font-weight:700}
+#over .acts .sub{height:44px;border-radius:12px;background:#0003;font-size:17px}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
+</style></head><body>
+<div id="setup">
+ <header><h1>音標對戰</h1><button class="icon-btn" id="help" aria-label="怎麼玩">?</button></header>
+ <div id="seats"></div>
+ <button id="go">開戰！</button>
+</div>
+<div id="game"></div>
+<div id="pausebox"><div class="card-pop"><button class="main" id="resume">繼續</button><button id="again">重來</button><button id="back">回選人頁</button></div></div>
+<div id="over"></div>
+<script src="rules.js?v=66"></script><script src="game.js?v=66"></script>
+<script>if('serviceWorker'in navigator&&location.hostname!=='appassets.androidplatform.net')navigator.serviceWorker.register('sw.js')</script>
+</body></html>

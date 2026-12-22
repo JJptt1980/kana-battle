@@ -1,0 +1,14 @@
+img/
+snd/
+assets.json
+android/build/
+android/app/build/
+android/.gradle/
+android/app/src/main/assets/
+android/local.properties
+*.apk
+cand.html
+docs/cand-sheets/
+docs/cand-picks.json
+tools/update-home.txt
+android/app/src/main/res/xml/net.xml
